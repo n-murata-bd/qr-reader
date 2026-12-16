@@ -1,6 +1,3 @@
-
-const GAS_URL = "https://script.google.com/macros/s/AKfycbzBPRkvA1caA4AVLxCxMOdy62hNVkveEdgNDWWZmDzi7XqBFSoMZQZPyIMceyN3sOIMMg/exec"
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -58,9 +55,47 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbzBPRkvA1caA4AVLxCxMOdy
 
   <script>
 
-    const qrCode = new Html5Qrcode("reader");
+ const GAS_URL = "https://script.google.com/macros/s/AKfycbzBPRkvA1caA4AVLxCxMOdy62hNVkveEdgNDWWZmDzi7XqBFSoMZQZPyIMceyN3sOIMMg/exec";
 
-   let sending = false;
+const qrCode = new Html5Qrcode("reader");
+
+let scanning = false;
+let sending = false;
+
+// カメラ起動
+async function startCamera() {
+
+  if (scanning || sending) return;
+
+  document.getElementById("status").innerText =
+    "カメラを起動しています...";
+
+  try {
+
+    await qrCode.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 }
+      },
+      onScanSuccess
+    );
+
+    scanning = true;
+
+    document.getElementById("startBtn").disabled = true;
+    document.getElementById("resetBtn").disabled = true;
+
+    document.getElementById("status").innerText =
+      "QRコードを読み取ってください。";
+
+  } catch (error) {
+
+    document.getElementById("status").innerText =
+      "カメラ起動エラー：" + error.message;
+
+  }
+}
 
 // QRコード読み取り成功
 async function onScanSuccess(decodedText) {
@@ -104,46 +139,37 @@ async function onScanSuccess(decodedText) {
   }
 }
 
-    // QRコード読み取り成功
-    async function onScanSuccess(decodedText) {
+// カメラ停止
+async function stopCamera() {
 
-      document.getElementById("result").innerText =
-        decodedText;
+  if (!scanning) return;
 
-      document.getElementById("status").innerText =
-        "読み取り成功！";
+  await qrCode.stop();
 
-      await stopCamera();
-    }
+  scanning = false;
 
-    // カメラ停止
-    async function stopCamera() {
+  document.getElementById("startBtn").disabled = false;
+  document.getElementById("resetBtn").disabled = false;
+}
 
-      if (!scanning) return;
+// 再読み取り
+async function resetCamera() {
 
-      await qrCode.stop();
+  if (sending) return;
 
-      scanning = false;
+  document.getElementById("result").innerText =
+    "未読み取り";
 
-      document.getElementById("startBtn").disabled = false;
-      document.getElementById("resetBtn").disabled = false;
-    }
+  document.getElementById("status").innerText =
+    "カメラを再起動しています...";
 
-    // 再読み取り
-    async function resetCamera() {
+  if (scanning) {
+    await stopCamera();
+  }
 
-      document.getElementById("result").innerText =
-        "未読み取り";
+  await startCamera();
 
-      document.getElementById("status").innerText =
-        "カメラを再起動しています...";
-
-      if (scanning) {
-        await stopCamera();
-      }
-
-      await startCamera();
-    }
+}
 
   </script>
 
