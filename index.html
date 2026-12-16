@@ -1,4 +1,6 @@
 
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyLQ4SJWPcbPwGrun2J4hteY3cUsjqcl7yQk6aCb8Cjz-YhrbV3XWHIQfH8sXcU80PDxw/exec;
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -59,43 +61,49 @@
 
     const qrCode = new Html5Qrcode("reader");
 
-    let scanning = false;
+   let sending = false;
 
-    // カメラ起動
-    async function startCamera() {
+// QRコード読み取り成功
+async function onScanSuccess(decodedText) {
 
-      if (scanning) return;
+  if (sending) return;
 
-      document.getElementById("status").innerText =
-        "カメラを起動しています...";
+  sending = true;
 
-      try {
+  document.getElementById("result").innerText =
+    decodedText;
 
-        await qrCode.start(
-          { facingMode: "user" },
-          {
-            fps: 10,
-            qrbox: { width: 250, height: 250 }
-          },
-          onScanSuccess,
-          () => {}
-        );
+  document.getElementById("status").innerText =
+    "GASに送信しています...";
 
-        scanning = true;
+  try {
 
-        document.getElementById("startBtn").disabled = true;
-        document.getElementById("resetBtn").disabled = false;
+    // カメラ停止
+    await stopCamera();
 
-        document.getElementById("status").innerText =
-          "QRコードを読み取ってください。";
+    // GASへ社員番号を送信
+    await fetch(GAS_URL, {
+      method: "POST",
+      mode: "no-cors",
+      body: new URLSearchParams({
+        employeeId: decodedText
+      })
+    });
 
-      } catch (error) {
+    document.getElementById("status").innerText =
+      "送信要求を送信しました。履歴シートを確認してください。";
 
-        document.getElementById("status").innerText =
-          "カメラ起動エラー：" + error;
+  } catch (error) {
 
-      }
-    }
+    document.getElementById("status").innerText =
+      "通信エラー：" + error.message;
+
+  } finally {
+
+    sending = false;
+
+  }
+}
 
     // QRコード読み取り成功
     async function onScanSuccess(decodedText) {
